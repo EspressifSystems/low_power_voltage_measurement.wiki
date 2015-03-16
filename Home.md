@@ -27,16 +27,16 @@ For our application, the owner device key is automatically obtained by Espressif
 
 ## Setting Up The Chip
 
-First in order to compile programs for ESP8266, you need to build the XTENSA CROSSTOOL-NG toolchain. The instructions for doing so can be found at:
-* Mac OS: http://tuanpm.net/esp8266-development-kit-on-mac-os-yosemite-and-eclipse-ide/ (I have tried this, and it works.) 
-* Linux: https://github.com/esp8266/esp8266-wiki/wiki/Toolchain (I have not tried the instructions here, but it should work. Let me know if you have issues.)
+First in order to compile programs for ESP8266, you need to build the *XTENSA CROSSTOOL-NG* toolchain. The instructions for doing so can be found at:
+* Mac OS: <http://tuanpm.net/esp8266-development-kit-on-mac-os-yosemite-and-eclipse-ide> (I have tried this, and it works.) 
+* Linux: <https://github.com/esp8266/esp8266-wiki/wiki/Toolchain> (I have not tried the instructions here, but it should work. Let me know if you have issues.)
 
 Next you can download the source codes for our particular application from this repository.
 
 ## Code Customization
 ### Sleep Time, Communication and Sensor Device
 
-The sleep timing and polling rate can be adjusted in the __LOW_POWER_SENSOR_DEMO__/app/include/user_config.h file. 
+The sleep timing and polling rate can be adjusted in the __LOW_POWER_SENSOR_DEMO_DIR__/app/include/user_config.h file. 
 
     #if HUMITURE_SUB_DEVICE
     #define SENSOR_DEEP_SLEEP_TIME  60000000  // Count in microseconds, i.e. 1 min.
@@ -50,7 +50,11 @@ The amount of data to be stored is found in app/include/driver/sensor_lp.h.
     #define DSLEEP_TIME            SENSOR_DEEP_SLEEP_TIME
     #define SENSOR_DATA_SET_LEN    50  //max LEN of data, e.g. {“x”:1,”y”:351}
 
-To simplify the application, the program flow is contained within a single function; to change the sensor device or the actions to perform, you have to modify the data_func() function in __LOW_POWER_SENSOR_DEMO__/app/driver/sensor_lp.c. We list this function here with comments:
+To simplify the application, the program flow is contained within a single function; to change the sensor device or the actions to perform, you have to modify the data_func() function in 
+
+    __LOW_POWER_SENSOR_DEMO_DIR__/app/driver/sensor_lp.c. 
+
+We list this function here with comments:
     void ICACHE_FLASH_ATTR data_func() {
     // Read out the sensor data structure from RTC memory     
     system_rtc_mem_read(SENSOR_DATA_MEM_ADDR, &sensor_data,            sizeof(SENSOR_DATA_RTC_MEM));
@@ -123,7 +127,7 @@ To simplify the application, the program flow is contained within a single funct
 }
 
 ## Uploading Data
-To change the format of the data to upload, edit __LOW_POWER_SENSOR_DEMO__/app/include/driver/sensor_lp.h. For instance, for our particular application, we used:
+To change the format of the data to upload, edit __LOW_POWER_SENSOR_DEMO_DIR__/app/include/driver/sensor_lp.h. For instance, for our particular application, we used:
     #define SENSOR_DATA_STREAM "supply-voltage"
 
 Note that the field marked in red: supply-voltage, which must match the datastream field that you used when you created the device. 
@@ -135,7 +139,7 @@ You can configure the chip to perform other functions before going to sleep, e.g
 
 ## Compile
 To compile the source code, open a terminal, and go to the directory:
-    cd __LOW_POWER_SENSOR_DEMO__/app
+    cd __LOW_POWER_SENSOR_DEMO_DIR__/app
 
 Next, make sure that the compile script has executable permission and run it:
     chmod u+rx gen_misc.sh
@@ -171,18 +175,18 @@ Thereafter, the system compiles the codes and generates the bin files and report
     generated : ../bin/eagle.flash_disable_rf.bin
 
 You can now write the program into the Flash device of the ESP8266 module. For my Mac OS X Yosemite setup, I used the following command:
-    cd __LOW_POWER_SENSOR_DEMO__/bin
+    cd __LOW_POWER_SENSOR_DEMO_DIR__/bin
     ./write_flash.sh
 
 Please modify the contents of write_flash.sh as per your needs. /dev/tty.usbserial-AL00D9W2 is the name that my computer assigns to the USB dongle. You have to generate your own device key as well, and replace master_device_key.txt with your version, and run gen_key_bin.py, to generate your key.
 
-When the system boots up, you can configure ESP8266 to connect to the router via __LOW_POWER_SENSOR_DEMO__/scripts/setup_AP_information.py. Please edit the script to fill in your passwords. 
+When the system boots up, you can configure ESP8266 to connect to the router via __LOW_POWER_SENSOR_DEMO_DIR__/scripts/setup_AP_information.py. Please edit the script to fill in your passwords. 
 
 ## Magic Sauce (Enable Hidden Low Power Features)
-In order to enable some undocumented low power features of ESP8266, we have added the following codes in the __LOW_POWER_SENSOR_DEMO__/app/Makefile, that modifies part of the flash content. 
+In order to enable some undocumented low power features of ESP8266, we have added the following codes in the __LOW_POWER_SENSOR_DEMO_DIR__/app/Makefile, that modifies part of the flash content. 
     @python ../tools/add_disab1e_rf_cmd.py ../bin/upgrade/$(BIN_HOME).bin
 This magic sauce command, lowers the power consumption of the chip by 30% when it wakes up to perform sensor measurement. The Makefile automatically calls up this subroutine. Hence, you do not have to make any changes. 
 
 ## Reading Sensor Data
-If all goes well, the sensor will start reading our supply voltage once every minute, and after 20 readings, it will send the data to the server. You can read the data by using __LOW_POWER_SENSOR_DEMO__/scripts/plot_sensor_voltage.py and __LOW_POWER_SENSOR_DEMO__/scripts/get_sensor_voltage.py. 
+If all goes well, the sensor will start reading our supply voltage once every minute, and after 20 readings, it will send the data to the server. You can read the data by using __LOW_POWER_SENSOR_DEMO_DIR__/scripts/plot_sensor_voltage.py and __LOW_POWER_SENSOR_DEMO_DIR__/scripts/get_sensor_voltage.py. 
 
