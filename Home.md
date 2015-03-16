@@ -1,6 +1,6 @@
 Welcome to the low_power_voltage_measurement wiki!
 
-# Designing An Ultra Low Power  # Sensors Solution With ESP8266
+# Designing An Ultra Low Power Sensor Solution With ESP8266
 
 ## Introduction
 
