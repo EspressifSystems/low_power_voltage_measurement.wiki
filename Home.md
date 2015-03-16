@@ -22,7 +22,7 @@ There are 2 device keys that we need to care about, of which the master device k
 * Device Key (Master): Used by the device to identify itself to the server. It is to be stored in the device’s flash.
 * Device Key (Owner): Used by the mobile device to identify itself as the owner of this device. This owner has root access and can request the server to generate other device keys with lower privileges that can be shared to other users.
 
-For our application, the owner device key is automatically obtained by Espressif’s mobile app from the server when it registers the device with Espressif’s server for the first time.
+For our application, we have a use the master device key to read the data from the server, even though we really shouldn't. (see script/get_sensor_data.py.)
 
 ## Setting Up The Chip
 
