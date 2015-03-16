@@ -137,12 +137,16 @@ You can configure the chip to perform other functions upon waking up, e.g. to tu
 
 ## Compiling the Codes
 To compile the source code, open a terminal, and go to the directory:
+
     cd __LOW_POWER_SENSOR_DEMO_DIR__/app
 
 Next, make sure that the compile script has executable permission and run it:
+
     chmod u+rx gen_misc.sh
     ./gen_misc.sh
+
 You will be prompted with the following options:
+
     STEP 1: choose boot version (0=boot_v1.1, 1=boot_v1.2+, 2=none)
     STEP 2: choose bin generate (0=eagle.flash.bin+eagle.irom0text.bin, 1=user1.bin, 2=user2.bin)
     STEP 3: choose SPI speed (0=20MHz, 1=26.7MHz, 2=40MHz, 3=80MHz)
