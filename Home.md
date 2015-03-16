@@ -42,6 +42,7 @@ The sleep timing and polling rate can be adjusted in the __LOW_POWER_SENSOR_DEMO
     #define SENSOR_CONNECT_TIME     10000000  
 
 The amount of data to be stored is found in app/include/driver/sensor_lp.h.
+
     #define SENSOR_DATA_NUM        20  // No of iterations to store in RTC memory
     #define SENSOR_DATA_MEM_ADDR   120
     #define INIT_MAGIC             0x7E7E55AA
