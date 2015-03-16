@@ -11,13 +11,13 @@ In this article, we focus on the second type of solution, where we program ESP82
 
 ## Setting Up The Server Account
 
-First logon to http://IOT.ESPRESSIF.CN. This is Espressif’s own data server for internal testing, and open to public as well. It’s free; and there is no guarantee with regards to this service provided. You may find some information about this service at https://IOT.ESPRESSIF.CN/#/help-en/.  
+First logon to <http://IOT.ESPRESSIF.CN>. This is Espressif’s own data server for internal testing, and open to public as well. It’s free; and there is no guarantee with regards to this service provided. You may find some information about this service at <https://IOT.ESPRESSIF.CN/#/help-en/>.  
 If you have already setup an account, and wish to configure the language settings, please login and go to settings and configure your profile. If you have not, please create an account at the above webpage. 
 Next you have to create a device instance as shown in Figure 1. If you wish to create many devices, e.g. in production, you can use batch create. 
 
 After the device is created, you have to create the datastream. In our example, we create a 2-dimensional datastream for our device, because the device sends a set of 20 measurements to the server each time, with the same timestamp. By adding another dimension, which is an index number, we can infer the actual timestamp for each individual measurement. Please take note of the datastream field, because you will need it in the source codes to send the data to this.
 
-### The Various Device Keys
+## The Various Device Keys
 There are 2 device keys that you need to know about, of which the master device key is needed for the device:
 * Device Key (Master): Used by the device to identify itself to the server. It is to be stored in the device’s flash.
 * Device Key (Owner): Used by the mobile device to identify itself as the owner of this device. This owner has root access and can request the server to generate other device keys with lower privileges that can be shared to other users.
@@ -54,6 +54,7 @@ To simplify the application, the program flow is contained within a single funct
     __LOW_POWER_SENSOR_DEMO_DIR__/app/driver/sensor_lp.c. 
 
 We list this function here with comments:
+
     void ICACHE_FLASH_ATTR data_func() {
     // Read out the sensor data structure from RTC memory     
     system_rtc_mem_read(SENSOR_DATA_MEM_ADDR, &sensor_data,            sizeof(SENSOR_DATA_RTC_MEM));
@@ -136,6 +137,7 @@ The datastream supply-voltage is a 2-dimensional variable, because we are upload
 You can configure the chip to perform other functions upon waking up, e.g. to turn on some external regulators, or sensors. You can configure the chip to perform other functions before going to sleep, e.g. to turn off some external regulators or sensors to save power. This will be the subject of our next project. 
 
 ## Compiling the Codes
+
 To compile the source code, open a terminal, and go to the directory:
 
     cd __LOW_POWER_SENSOR_DEMO_DIR__/app
@@ -168,6 +170,7 @@ The script compiles several versions of binary. You may note the following:
 
 Based on our characterization of many flash devices, we recommend that setting 40MHz for the flash interface speed. By using the default values for the compile script, it should usually work. 
 Thereafter, the system compiles the codes and generates the bin files and reports accordingly:
+
     No boot needed.
     Generate eagle.flash.bin and eagle.irom0text.bin successfully in folder bin.
     eagle.flash.bin-------->0x00000
@@ -177,6 +180,7 @@ Thereafter, the system compiles the codes and generates the bin files and report
     generated : ../bin/eagle.flash_disable_rf.bin
 
 You can now write the program into the Flash device of the ESP8266 module. For my Mac OS X Yosemite setup, I used the following command:
+
     cd __LOW_POWER_SENSOR_DEMO_DIR__/bin
     ./write_flash.sh
 
@@ -186,9 +190,12 @@ When the system boots up, you can configure ESP8266 to connect to the router via
 
 ## Magic Sauce (Enable Hidden Low Power Features)
 In order to enable some undocumented low power features of ESP8266, we have added the following codes in the __LOW_POWER_SENSOR_DEMO_DIR__/app/Makefile, that modifies part of the flash content. 
+
     @python ../tools/add_disab1e_rf_cmd.py ../bin/upgrade/$(BIN_HOME).bin
+
 This magic sauce command, lowers the power consumption of the chip by 30% when it wakes up to perform sensor measurement. The Makefile automatically calls up this subroutine. Hence, you do not have to make any changes. 
 
 ## Reading Sensor Data
+
 If all goes well, the sensor will start reading our supply voltage once every minute, and after 20 readings, it will send the data to the server. You can read the data by using __LOW_POWER_SENSOR_DEMO_DIR__/scripts/plot_sensor_voltage.py and __LOW_POWER_SENSOR_DEMO_DIR__/scripts/get_sensor_voltage.py. 
 
