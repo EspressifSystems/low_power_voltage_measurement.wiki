@@ -3,7 +3,6 @@ Welcome to the low_power_voltage_measurement wiki!
 # Designing An Ultra Low Power Sensor Solution With ESP8266
 
 ## Introduction
-
 In this tutorial, we describe the procedure for designing ultra-low power sensors with ESP8266. There are in general 2 types of sensors:
 * The system is woken up by events which power on ESP8266. Depending on the conditions, the system may send an alert to the server. 
 * The system is woken up periodically, to measure some parameters. The system may store some parameters in the RTC memory. The system periodically sends the data to the server. 
@@ -124,7 +123,7 @@ We list this function here with comments:
         system_rtc_mem_write(SENSOR_DATA_MEM_ADDR, &sensor_data, sizeof(SENSOR_DATA_RTC_MEM));
         system_deep_sleep(DSLEEP_TIME); //sleep immediately
     }
-}
+    }
 
 ## Uploading Data
 To change the format of the data to upload, edit __LOW_POWER_SENSOR_DEMO_DIR__/app/include/driver/sensor_lp.h. For instance, for our particular application, we used:
@@ -132,12 +131,11 @@ To change the format of the data to upload, edit __LOW_POWER_SENSOR_DEMO_DIR__/a
 
 Note that the field marked in red: supply-voltage, which must match the datastream field that you used when you created the device. 
 The datastream supply-voltage is a 2-dimensional variable, because we are uploading an array of voltages, stored in the RTC memory all at the same time. Each time we upload a set of values, they have the same timestamp; we have to infer their true timestamp from their indices.
-Performing Other Actions Upon Wakeup
-You can configure the chip to perform other functions upon waking up, e.g. to turn on some external regulators, or sensors. This is done at 
-Performing Other Actions Before Powering Down
-You can configure the chip to perform other functions before going to sleep, e.g. to turn off some external regulators or sensors to save power. 
 
-## Compile
+### Performing Other Actions Upon Wakeup
+You can configure the chip to perform other functions upon waking up, e.g. to turn on some external regulators, or sensors. You can configure the chip to perform other functions before going to sleep, e.g. to turn off some external regulators or sensors to save power. This will be the subject of our next project. 
+
+## Compiling the Codes
 To compile the source code, open a terminal, and go to the directory:
     cd __LOW_POWER_SENSOR_DEMO_DIR__/app
 
