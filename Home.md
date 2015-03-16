@@ -203,3 +203,5 @@ This magic sauce command, lowers the power consumption of the chip by 30% when i
 
 If all goes well, the sensor will start reading our supply voltage once every minute, and after 20 readings, it will send the data to the server. We can read the data by using __LOW_POWER_SENSOR_DEMO_DIR__/scripts/plot_sensor_voltage.py and __LOW_POWER_SENSOR_DEMO_DIR__/scripts/get_sensor_voltage.py. 
 
+# Troubleshooting
+Check if you have connected the RESET pin to GPIO16. GPIO16 is used to wake the system. For this application, if we have not done so, it will sleep forever. However, when writing to flash, I think we should not connect the RESET pin to GPIO16. 
