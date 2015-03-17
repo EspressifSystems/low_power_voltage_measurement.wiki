@@ -187,6 +187,10 @@ We can now write the program into the Flash device of the ESP8266 module. For my
     cd __LOW_POWER_SENSOR_DEMO_DIR__/bin
     ./write_flash.sh
 
+There are many versions of ESPTOOL available online; they are all under the GPL license, and so I cannot include them in here. My favorite version is the original version by TheMadInventor: <https://github.com/themadinventor/esptool>
+
+write_flash.sh uses ESPTOOL.py. Please download the file and put in the tools directory. 
+
 Please modify the contents of write_flash.sh as per our needs. /dev/tty.usbserial-AL00D9W2 is the name that my computer assigns to the USB dongle. We have to generate our own device key as well, and replace master_device_key.txt with our version, and run gen_key_bin.py, to generate our key.bin file.
 
 When the system boots up, we can configure ESP8266 to connect to the router via __LOW_POWER_SENSOR_DEMO_DIR__/scripts/setup_AP_information.py. To do so, we edit the script to fill in the router SSID and password. 
