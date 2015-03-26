@@ -209,3 +209,6 @@ If all goes well, the sensor will start reading our supply voltage once every mi
 
 # Troubleshooting
 Check if you have connected the RESET pin to GPIO16. GPIO16 is used to wake the system. For this application, if we have not done so, it will sleep forever. However, when writing to flash, I think we should not connect the RESET pin to GPIO16. 
+
+#Update
+We have found a way to lower the power of the flash device during sleep. The flash device consumes about 45uA. ESP8266 consumes about 25uA during sleep. Will update the code this weekend. 
