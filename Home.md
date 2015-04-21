@@ -56,17 +56,17 @@ To simplify the application, the program flow is contained within a single funct
 
 We list this function here with comments:
 
-#include "ets_sys.h"
-#include "osapi.h"
-#include "c_types.h"
-#include "user_interface.h"
-#include "user_devicefind.h"
-#include "user_webserver.h"
-#include "user_esp_platform.h"
-#include "driver/sensor_lp.h"
+    #include "ets_sys.h"
+    #include "osapi.h"
+    #include "c_types.h"
+    #include "user_interface.h"
+    #include "user_devicefind.h"
+    #include "user_webserver.h"
+    #include "user_esp_platform.h"
+    #include "driver/sensor_lp.h"
 
-SENSOR_DATA_RTC_MEM sensor_data ;
-SENSOR_DATA_RTC_MEM* ICACHE_FLASH_ATTR get_sensor_data() { return &sensor_data; }
+    SENSOR_DATA_RTC_MEM sensor_data ;
+    SENSOR_DATA_RTC_MEM* ICACHE_FLASH_ATTR get_sensor_data() { return &sensor_data; }
 
     void ICACHE_FLASH_ATTR data_func() {
     // Read out the sensor data structure from RTC memory
