@@ -167,6 +167,8 @@ Thereafter, the system compiles the codes and generates the bin files and report
     eagle.irom0text.bin---->0x40000
     file name :  ../bin/eagle.flash.bin
 
+## Writing into Flash
+
 We can now write the program into the Flash device of the ESP8266 module. For my Mac OS X Yosemite setup, I used the following command:
 
     cd __LOW_POWER_SENSOR_DEMO_DIR__/bin
@@ -198,6 +200,8 @@ These scripts automatically checks for the device key from the bin directory -- 
 
 # Troubleshooting
 Check if you have connected the RESET pin to GPIO16. GPIO16 is used to wake the system. For this application, if we have not done so, it will sleep forever. However, when writing to flash, I think we should not connect the RESET pin to GPIO16. 
+
+If you are not getting any intelligible data via UART when debugging, check that you have used the correct version of esp_init_data_vdd33.bin in your write_flash.sh script. Check the section "Writing into Flash".
 
 #What Has Changed?
 So what has changed? We have lowered the standby current, by simply turning off the flash device when we are asleep. The codes are cleaner now. Hopefully, they are comprehensible and clear. The data uploading is embedded within the user_esp_platform.c file. It's rather complicated and is done via callbacks. I hope to clean part up as well. Soon. 
