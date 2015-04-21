@@ -56,74 +56,61 @@ To simplify the application, the program flow is contained within a single funct
 
 We list this function here with comments:
 
-    void ICACHE_FLASH_ATTR data_func() {
-    // Read out the sensor data structure from RTC memory     
-    system_rtc_mem_read(SENSOR_DATA_MEM_ADDR, &sensor_data, sizeof(SENSOR_DATA_RTC_MEM));
-    // When the system powers up the first time, the data in the rtc memory is random.
-    if(sensor_data.init_flg != INIT_MAGIC ||sensor_data.cnt>=SENSOR_DATA_NUM ){
-        // This case only runs once, as long as a power power supply is connected. 
-        DBG("init sensor_data\r\n");
-        sensor_data.init_flg = INIT_MAGIC;
-        sensor_data.cnt = 0;
-        // Load user params to confirm if the device is successfully registered to the server
-        struct esp_platform_saved_param esp_param_t;
-        user_esp_platform_load_param(&esp_param_t);
-        // If registered & activated
-        if(esp_param_t.activeflag==1) {
-            sensor_data.wifi_config=0;//do not need to re-config router params
-            DBG("ACTIVE FLAG ==1 \r\n");
-        } else {
-        // Not registered yet, set config flag,
-        // Enable the device's softap and webserver wait for config
-            if(sensor_data.wifi_config != 1) {
-                sensor_data.wifi_config=1;
-                system_rtc_mem_write(SENSOR_DATA_MEM_ADDR,&sensor_data,sizeof(SENSOR_DATA_RTC_MEM));
-                DBG("ACTIVE FLAG ==0 \r\n");
-            }
-        }
-    }
+#include "ets_sys.h"
+#include "osapi.h"
+#include "c_types.h"
+#include "user_interface.h"
+#include "user_devicefind.h"
+#include "user_webserver.h"
+#include "user_esp_platform.h"
+#include "driver/sensor_lp.h"
 
-    if(sensor_data.wifi_config !=1) {
-        uint16 vdd_val =0;
-        if(sensor_data.cnt>=0 && sensor_data.cnt<SENSOR_DATA_NUM){
-        /* Reads power supply voltage, the 107th byte of init_data.bin should be set to 0xFF
-        * In this demo we read the power supply voltage on pin3 and pin4.
-        * replace with your sensor data here; */
-        vdd_val = phy_get_vdd33();
-        sensor_data.data[sensor_data.cnt]=vdd_val;
-        os_printf("v[%d]:%d\r\n",sensor_data.cnt,vdd_val);
-        }
-        if(sensor_data.cnt == SENSOR_DATA_NUM-2){
-                __DEEP_SLEEP__WAKEUP_NORMAL__;
-               DBG("READY TO UPLOAD DATA NEXT TIME\r\n");
-        } else {
-                __DEEP_SLEEP__WAKEUP_NO_RF__; 
-               DBG("DISABLE RF MODULE FOR NEXT TIME\r\n");
-        }
-    }
-    disp_sensor_struct(&sensor_data);
-    if(sensor_data.cnt == SENSOR_DATA_NUM-1 || sensor_data.wifi_config==1){
-        /*case 1: device not activated; turn on soft-AP and waits for configuration.
-         *case 2: device activated; STA interface connects to the wireless AP. */
-        DBG("test : in lp sensor: cnt: %d ;  config: %d \r\n", sensor_data.cnt,sensor_data.wifi_config);
-        sensor_data.cnt = 0;   
-        sensor_data.wifi_config = 0;
-        system_rtc_mem_write(SENSOR_DATA_MEM_ADDR, &sensor_data, sizeof(SENSOR_DATA_RTC_MEM));
-        #if ESP_PLATFORM
-            user_esp_platform_init();
-        #endif
-        DBG("test : WEB SERVER INIT\r\n");
-        user_devicefind_init();
-        #ifdef SERVER_SSL_ENABLE
+SENSOR_DATA_RTC_MEM sensor_data ;
+SENSOR_DATA_RTC_MEM* ICACHE_FLASH_ATTR get_sensor_data() { return &sensor_data; }
+
+    void ICACHE_FLASH_ATTR data_func() {
+    // Read out the sensor data structure from RTC memory
+    system_rtc_mem_read( SENSOR_DATA_MEM_ADDR, &sensor_data, sizeof(SENSOR_DATA_RTC_MEM) );
+    
+    // When the system powers on for the first time, the data in the rtc memory is random.
+    struct esp_platform_saved_param esp_param_t;
+    user_esp_platform_load_param(&esp_param_t);  // Stored in flash
+    // Load user params to check if the device was successfully registered to the server
+    // If it wasn't, it usually returns 255 (from the flash.)
+
+    if(sensor_data.init_flg!=INIT_MAGIC || sensor_data.cnt>SENSOR_DATA_NUM ) {
+        // This case runs when we first power on or when it time to flush the RTC memory of old data.
+        if(esp_param_t.activeflag!=1) {   // If registered & activated
+            user_esp_platform_init();     // Router is not configured. Setup softAP. Wait for config. 
+            #ifdef SERVER_SSL_ENABLE
             user_webserver_init(SERVER_SSL_PORT);
-        #else
+            #else
             user_webserver_init(SERVER_PORT);
-        #endif
-    } else {
-        //case 3: activated and do not upload data in this round.
-        sensor_data.cnt += 1;
-        system_rtc_mem_write(SENSOR_DATA_MEM_ADDR, &sensor_data, sizeof(SENSOR_DATA_RTC_MEM));
-        system_deep_sleep(DSLEEP_TIME); //sleep immediately
+            #endif
+        } else { // was connected! So we set init magic to exit the setup loop
+            sensor_data.init_flg = INIT_MAGIC;
+            sensor_data.cnt = 0;
+            system_rtc_mem_write(SENSOR_DATA_MEM_ADDR, &sensor_data, sizeof(SENSOR_DATA_RTC_MEM));
+            __SET__DEEP_SLEEP__WAKEUP_NO_RF__; 
+            system_deep_sleep(100000); 
+        }
+    } else { // This is where the measurements are made
+        uint16 vdd_val = 0;
+        if(sensor_data.cnt<0 || sensor_data.cnt>=SENSOR_DATA_NUM) 
+            sensor_data.cnt=0; // range check and resets counter if needed
+
+        /* Reads power supply voltage, byte 107 of init_data.bin should be set to 0xFF.
+        *  Replace with your own code.*/
+        sensor_data.data[sensor_data.cnt++] = (uint16)(phy_get_vdd33());
+        system_rtc_mem_write( SENSOR_DATA_MEM_ADDR, &sensor_data, sizeof(SENSOR_DATA_RTC_MEM) );
+
+        // Setup next sleep cycle
+        if(sensor_data.cnt==SENSOR_DATA_NUM-1) { __SET__DEEP_SLEEP__WAKEUP_NORMAL__; }
+        else { __SET__DEEP_SLEEP__WAKEUP_NO_RF__; }
+
+        // Uploads or go to sleep
+        if(sensor_data.cnt == SENSOR_DATA_NUM) { user_esp_platform_init(); }
+        else { system_deep_sleep(SENSOR_DEEP_SLEEP_TIME); }
     }
     }
 
@@ -179,19 +166,19 @@ Thereafter, the system compiles the codes and generates the bin files and report
     eagle.flash.bin-------->0x00000
     eagle.irom0text.bin---->0x40000
     file name :  ../bin/eagle.flash.bin
-    test file in fwi:  ../bin/eagle.flash.bin
-    generated : ../bin/eagle.flash_disable_rf.bin
 
 We can now write the program into the Flash device of the ESP8266 module. For my Mac OS X Yosemite setup, I used the following command:
 
     cd __LOW_POWER_SENSOR_DEMO_DIR__/bin
     ./write_flash.sh
 
-There are many versions of ESPTOOL available online; they are all under the GPL license, and so I cannot include them in here. My favorite version is the original version by TheMadInventor: <https://github.com/themadinventor/esptool>
+The write_flash.sh command now runs ../tools/add_disable_rf_cmd.py automatically. So you don't have to do this anymore. However, you have to check the frequency of your crystal on the ESP8266 board. If it is 40MHz, you have to edit the write_flash.sh command to use "esp_init_data_vdd33.bin_40M" for 0x7C000. If the crystal is 26MHz, use "esp_init_data_vd33.bin" instead. They only differ at byte 48, which helps the system to distinguish between the 2. 
+
+There are many versions of ESPTOOL available online; my favorite version is the original version by TheMadInventor: <https://github.com/themadinventor/esptool>
 
 write_flash.sh uses ESPTOOL.py. Please download the file and put in the tools directory. 
 
-Please modify the contents of write_flash.sh as per our needs. /dev/tty.usbserial-AL00D9W2 is the name that my computer assigns to the USB dongle. We have to generate our own device key as well, and replace master_device_key.txt with our version, and run gen_key_bin.py, to generate our key.bin file.
+Please modify the contents of write_flash.sh as per your requirement. /dev/tty.usbserial-AL00D9W2 is the name that my computer assigns to the USB dongle. We have to generate our own device key as well, and replace master_device_key.txt with our version, and run gen_key_bin.py, to generate our key.bin file.
 
 When the system boots up, we can configure ESP8266 to connect to the router via __LOW_POWER_SENSOR_DEMO_DIR__/scripts/setup_AP_information.py. To do so, we edit the script to fill in the router SSID and password. 
 
@@ -201,14 +188,16 @@ In order to enable some undocumented low power features of ESP8266, we have adde
 
     @python ../tools/add_disab1e_rf_cmd.py ../bin/upgrade/$(BIN_HOME).bin
 
-This magic sauce command, lowers the power consumption of the chip by 30% when it wakes up to perform sensor measurement. The Makefile automatically calls up this subroutine. Hence, we do not have to make any changes. 
+This magic sauce command, lowers the power consumption of the chip by 30% when it wakes up to perform sensor measurement. 
 
 ## Reading Sensor Data
 
 If all goes well, the sensor will start reading our supply voltage once every minute, and after 20 readings, it will send the data to the server. We can read the data by using __LOW_POWER_SENSOR_DEMO_DIR__/scripts/plot_sensor_voltage.py and __LOW_POWER_SENSOR_DEMO_DIR__/scripts/get_sensor_voltage.py. 
 
+These scripts automatically checks for the device key from the bin directory -- they look for the key.bin file. 
+
 # Troubleshooting
 Check if you have connected the RESET pin to GPIO16. GPIO16 is used to wake the system. For this application, if we have not done so, it will sleep forever. However, when writing to flash, I think we should not connect the RESET pin to GPIO16. 
 
-#Update
-We have found a way to lower the power of the flash device during sleep. The flash device consumes about 45uA. ESP8266 consumes about 25uA during sleep. Will update the code this weekend. 
+#What Has Changed?
+So what has changed? We have lowered the standby current, by simply turning off the flash device when we are asleep. The codes are cleaner now. Hopefully, they are comprehensible and clear. The data uploading is embedded within the user_esp_platform.c file. It's rather complicated and is done via callbacks. I hope to clean part up as well. Soon. 
